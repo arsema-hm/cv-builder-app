@@ -1,0 +1,56 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual Environment
+venv/
+env/
+ENV/
+myenv/
+.venv
+
+# Environment variables (CRITICAL - contains API keys)
+.env
+*.env
+
+# Generated CV files (don't commit user downloads)
+*.html
+*.pdf
+cv_*.html
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Logs
+*.log
+pip-log.txt
+pip-delete-this-directory.txt
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Flask
+instance/
+.webassets-cache
+
+# Project specific
+backend/cv_*.html
+frontend/*.log
+
+# Database
+*.db
+*.sqlite
