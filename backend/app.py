@@ -5,62 +5,56 @@ import base64
 from datetime import datetime
 from dotenv import load_dotenv
 import re
+import requests
 
 load_dotenv()
 
 app = Flask(__name__)
 CORS(app)
 
-# Try to import Gemini AI
-try:
-    import google.generativeai as genai
-    GEMINI_AVAILABLE = True
-    # Configure Gemini
-    api_key = os.getenv('GEMINI_API_KEY', '')
-    if api_key:
-        genai.configure(api_key=api_key)
-        print("✅ Gemini AI is ready!")
-    else:
-        GEMINI_AVAILABLE = False
-        print("⚠️ No Gemini API key found. Using basic AI.")
-except ImportError:
-    GEMINI_AVAILABLE = False
-    print("⚠️ Google Generative AI not installed. Run: pip install google-generativeai")
-
-def improve_text_with_gemini(text, context="professional summary"):
-    """Use Google Gemini AI to professionally improve text"""
+# ===== FREE HUGGING FACE AI (No Gemini needed) =====
+def improve_text_with_huggingface(text, context="professional summary"):
+    """Use FREE Hugging Face AI to professionally improve text"""
     if not text or len(text) < 10:
         return text
     
-    if not GEMINI_AVAILABLE or not os.getenv('GEMINI_API_KEY'):
+    api_key = os.getenv('HUGGINGFACE_API_KEY', '')
+    
+    if not api_key:
         return improve_text_basic(text)
     
     try:
-        # Use Gemini Pro model
-        model = genai.GenerativeModel('gemini-pro')
+        # Using free Mistral model (high quality, completely free)
+        API_URL = "https://api-inference.huggingface.co/models/mistralai/Mistral-7B-Instruct-v0.3"
+        headers = {"Authorization": f"Bearer {api_key}"}
         
-        prompt = f"""You are a professional CV writer. Improve this {context} for a CV. 
-        Make it professional, impactful, and use action words. Keep the same meaning but make it better.
-        Return ONLY the improved text, no explanations or extra text.
+        prompt = f"""Improve this {context} for a professional CV. Make it impactful, use action verbs, and sound professional. Keep the same meaning. Return ONLY the improved text, no explanations.
+
+Original: {text}
+
+Improved:"""
         
-        Original: {text}
+        response = requests.post(API_URL, headers=headers, json={
+            "inputs": prompt,
+            "parameters": {"max_length": 500, "temperature": 0.7}
+        }, timeout=30)
         
-        Improved version:"""
-        
-        response = model.generate_content(prompt)
-        improved = response.text.strip()
-        
-        # Clean up the response
-        if improved and len(improved) > 5 and improved != text:
-            # Remove any quotes or extra spaces
-            improved = improved.strip('"\'')
-            return improved[:500]  # Limit length
-        
-        return text
-        
+        if response.status_code == 200:
+            result = response.json()
+            if result and isinstance(result, list) and len(result) > 0:
+                improved = result[0].get('generated_text', text)
+                # Clean up - remove the prompt from response
+                improved = improved.replace(prompt, '').strip()
+                if improved and len(improved) > 5 and improved != text:
+                    return improved[:500]
+        else:
+            print(f"Hugging Face API error: {response.status_code}")
+            
     except Exception as e:
-        print(f"Gemini error: {e}")
-        return improve_text_basic(text)
+        print(f"Hugging Face error: {e}")
+    
+    # Fallback to basic improvements
+    return improve_text_basic(text)
 
 def improve_text_basic(text):
     """Basic text improvement without API (fallback)"""
@@ -88,7 +82,12 @@ def improve_text_basic(text):
     
     return improved
 
-# ===== PROFESSIONAL TEMPLATES (UPDATED - NO PURPLE) =====
+# Main AI function (keeps compatibility with existing code)
+def improve_text_with_gemini(text, context="professional summary"):
+    """Using FREE Hugging Face AI instead of Gemini"""
+    return improve_text_with_huggingface(text, context)
+
+# ===== PROFESSIONAL TEMPLATES =====
 TEMPLATES = {
     'corporate': {
         'primary': '#1a1a2e',
@@ -544,5 +543,6 @@ def health():
 
 if __name__ == '__main__':
     print("🚀 Starting CV Builder Backend...")
-    print(f"📁 Gemini AI: {'✅ ENABLED' if GEMINI_AVAILABLE and os.getenv('GEMINI_API_KEY') else '⚠️ DISABLED (no API key)'}")
+    print("📁 Using FREE Hugging Face AI (no API key needed for basic mode)")
+    print("💡 To enable advanced AI, add HUGGINGFACE_API_KEY to .env")
     app.run(debug=True, port=5000)
